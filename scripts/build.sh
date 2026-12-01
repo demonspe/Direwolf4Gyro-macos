@@ -12,10 +12,11 @@ cd "$(dirname "$0")/.."
 
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/direwolf-build.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
-bundle="$scratch/Direwolf Gyro.app"
+bundle="$scratch/Direwolf 4 Gyro Mouse.app"
 executables="$bundle/Contents/MacOS"
-mkdir -p "$executables" build/module-cache
+mkdir -p "$executables" "$bundle/Contents/Resources" build/module-cache
 cp Resources/Info.plist "$bundle/Contents/Info.plist"
+cp Resources/AppIcon.icns "$bundle/Contents/Resources/"
 
 export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
 swift_flags=(-O -target "$(uname -m)-apple-macosx$MACOSX_DEPLOYMENT_TARGET" -module-cache-path build/module-cache)
@@ -31,6 +32,6 @@ swiftc "${swift_flags[@]}" "${shared_sources[@]}" Sources/Probe/main.swift -o bu
 codesign --force --sign - "$executables/direwolf-hid-bridge"
 codesign --force --sign - "$bundle"
 codesign --verify --deep --strict "$bundle"
-ditto "$bundle" 'build/Direwolf Gyro.app'
-codesign --verify --deep --strict 'build/Direwolf Gyro.app'
-printf 'Built %s/build/Direwolf Gyro.app\n' "$PWD"
+ditto "$bundle" 'build/Direwolf 4 Gyro Mouse.app'
+codesign --verify --deep --strict 'build/Direwolf 4 Gyro Mouse.app'
+printf 'Built %s/build/Direwolf 4 Gyro Mouse.app\n' "$PWD"

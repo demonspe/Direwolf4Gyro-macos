@@ -8,7 +8,7 @@ final class GyroSession: ObservableObject {
     @Published private(set) var controllerConnected = false
     @Published private(set) var mouseReady = false
     @Published private(set) var stopping = false
-    @Published private(set) var status = "Выключен"
+    @Published private(set) var status = ""
     @Published var sensitivity: Double {
         didSet {
             UserDefaults.standard.set(sensitivity, forKey: "gyroSensitivity")
@@ -44,15 +44,15 @@ final class GyroSession: ObservableObject {
         if controllerConnected != connected { controllerConnected = connected }
     }
 
-    var menuTitle: String {
-        if !controllerConnected { return "Direwolf 4 отключён" }
-        return mouseReady ? "Direwolf 4: гироскоп включён" : "Direwolf 4 подключён"
+    var controllerState: ControllerState {
+        if !controllerConnected { return .disconnected }
+        return mouseReady ? .active : .connected
     }
 
     func setEnabled(_ value: Bool) {
         guard value != enabled, !stopping else { return }
         if !value {
-            stop(status: "Выключен")
+            stop()
             return
         }
         do {
@@ -66,7 +66,7 @@ final class GyroSession: ObservableObject {
         let daemon = "/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/Applications/Karabiner-VirtualHIDDevice-Daemon.app/Contents/MacOS/Karabiner-VirtualHIDDevice-Daemon"
         guard FileManager.default.isExecutableFile(atPath: daemon),
               let bridge = Bundle.main.url(forAuxiliaryExecutable: "direwolf-hid-bridge") else {
-            throw SessionError("Не найден драйвер Karabiner или помощник приложения.")
+            throw SessionError("The Karabiner driver or app helper is missing.")
         }
         guard let folderPath = strdup("/private/tmp/direwolf.XXXXXX") else { throw posixError() }
         defer { free(folderPath) }
@@ -108,14 +108,14 @@ final class GyroSession: ObservableObject {
                 self.stopping = false
                 guard self.enabled else { return }
                 let cancelled = message.contains("(-128)")
-                self.stop(status: cancelled ? "Включение отменено" :
-                          "Помощник остановился. Проверь, что расширение Karabiner включено.")
+                self.stop(status: cancelled ? "Activation canceled" :
+                          "The helper stopped. Check that the Karabiner extension is enabled.")
             }
         }
         try child.run()
         helper = child
         enabled = true
-        status = "Ожидание запуска виртуальной мыши…"
+        status = "Starting the virtual mouse…"
         let tick = Timer(timeInterval: 0.04, repeats: true) { [weak self] _ in self?.poll() }
         RunLoop.main.add(tick, forMode: .common)
         timer = tick
@@ -127,7 +127,7 @@ final class GyroSession: ObservableObject {
         address.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
         let bytes = Array(path.utf8CString)
         guard bytes.count <= MemoryLayout.size(ofValue: address.sun_path) else {
-            throw SessionError("Слишком длинный путь к сокету.")
+            throw SessionError("The socket path is too long.")
         }
         withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: bytes.map { UInt8(bitPattern: $0) }) }
         listener = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -142,14 +142,14 @@ final class GyroSession: ObservableObject {
 
     private func poll() {
         if outputFailed {
-            stop(status: "Связь с виртуальной мышью потеряна.")
+            stop(status: "Connection to the virtual mouse was lost.")
             return
         }
         if connection < 0 {
             let peer = accept(listener, nil, nil)
             guard peer >= 0 else {
                 if errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR {
-                    stop(status: "Не удалось подключить виртуальную мышь.")
+                    stop(status: "Could not connect to the virtual mouse.")
                 }
                 return
             }
@@ -169,7 +169,7 @@ final class GyroSession: ObservableObject {
             let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> ?? []
             let connected = !devices.isEmpty
             if mouseReady != connected { mouseReady = connected }
-            let message = connected ? "Direwolf 4 подключён" : "Подключи Direwolf 4 по USB в XInput"
+            let message = connected ? "" : "Connect your Direwolf 4 via USB in XInput mode."
             if status != message { status = message }
         }
         mouse?.releaseIfIdle(now: ProcessInfo.processInfo.systemUptime)
@@ -191,7 +191,7 @@ final class GyroSession: ObservableObject {
         IOHIDManagerScheduleWithRunLoop(input, loop, CFRunLoopMode.commonModes.rawValue)
         guard IOHIDManagerOpen(input, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else {
             IOHIDManagerUnscheduleFromRunLoop(input, loop, CFRunLoopMode.commonModes.rawValue)
-            stop(status: "Разреши Direwolf Gyro доступ в разделе «Мониторинг ввода» и перезапусти приложение.")
+            stop(status: "Allow Direwolf 4 Gyro Mouse in System Settings → Privacy & Security → Input Monitoring, then relaunch the app.")
             return
         }
         manager = input
@@ -205,7 +205,7 @@ final class GyroSession: ObservableObject {
         mouse?.sensitivity = sensitivity / 100
     }
 
-    func stop(status: String = "Выключен") {
+    func stop(status: String = "") {
         timer?.invalidate()
         timer = nil
         mouse?.setLeftButton(false)

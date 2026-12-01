@@ -1,6 +1,6 @@
-# Direwolf Gyro
+# Direwolf 4 Gyro Mouse
 
-Direwolf Gyro turns the Flydigi Direwolf 4 gyroscope into mouse input on macOS. It reads the controller over USB in XInput mode and sends relative mouse reports through Karabiner's virtual HID mouse. Standard gamepad input remains available to the game.
+Direwolf 4 Gyro Mouse turns the Flydigi Direwolf 4 gyroscope into mouse input on macOS. It reads the controller over USB in XInput mode and sends relative mouse reports through Karabiner's virtual HID mouse. Standard gamepad input remains available to the game.
 
 - Hold **M2** to aim with the gyro.
 - Hold **M1** for the left mouse button.
@@ -13,7 +13,7 @@ You'll need macOS, the Xcode Command Line Tools with a C++23-capable compiler, a
 
 ```sh
 ./scripts/build.sh /path/to/Karabiner-DriverKit-VirtualHIDDevice-8.9.0
-open "build/Direwolf Gyro.app"
+open "build/Direwolf 4 Gyro Mouse.app"
 ```
 
 The script builds for the host architecture with a macOS 14.0 deployment target. Development and hardware testing have been on Apple Silicon. The app is ad hoc signed for local development. A distributed build needs Developer ID signing and notarization.
@@ -22,8 +22,8 @@ The script builds for the host architecture with a macOS 14.0 deployment target.
 
 1. Install and activate [Karabiner VirtualHIDDevice 8.9.0](third-party/karabiner/README.md) using the signed installer preserved in this repository. Follow the [driver activation instructions](https://github.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice#usage) and approve the extension in macOS.
 2. Connect the Direwolf 4 by USB cable or its 2.4 GHz USB receiver and switch it to **XInput**.
-3. Open Direwolf Gyro and enable gyro-to-mouse. Approve the macOS administrator prompt for the virtual mouse helper.
-4. If the app reports that it cannot read the controller, enable **Direwolf Gyro** in **System Settings → Privacy & Security → Input Monitoring**, then relaunch it.
+3. Open Direwolf 4 Gyro Mouse and enable gyro-to-mouse. Approve the macOS administrator prompt for the virtual mouse helper.
+4. If the app reports that it cannot read the controller, enable **Direwolf 4 Gyro Mouse** in **System Settings → Privacy & Security → Input Monitoring**, then relaunch it.
 
 The app reads the controller as the current user. Its privileged helper sends mouse reports to Karabiner over a local connection. The app starts the Karabiner daemon when needed.
 
