@@ -1,0 +1,41 @@
+# Build output and local dependencies
+/build/
+/.build/
+/DerivedData/
+/vendor/
+/Karabiner-DriverKit-VirtualHIDDevice-*/
+*.app/
+*.dSYM/
+*.o
+*.dmg
+*.pkg
+*.xcarchive/
+Flydigi-Linux-*.zip
+
+# Xcode, SwiftPM, and editor settings
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100/
+.Trashes/
+
+# Local environment and signing material
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
