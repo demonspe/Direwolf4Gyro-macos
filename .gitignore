@@ -9,6 +9,7 @@
 *.o
 *.dmg
 *.pkg
+!/third-party/karabiner/Karabiner-DriverKit-VirtualHIDDevice-8.9.0.pkg
 *.xcarchive/
 Flydigi-Linux-*.zip
 

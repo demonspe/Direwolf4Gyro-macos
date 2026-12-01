@@ -20,7 +20,7 @@ The script builds for the host architecture with a macOS 14.0 deployment target.
 
 ## Run
 
-1. Install and activate [Karabiner VirtualHIDDevice 8.9.0](https://github.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/releases/tag/v8.9.0). Follow the [driver activation instructions](https://github.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice#usage) and approve the extension in macOS.
+1. Install and activate [Karabiner VirtualHIDDevice 8.9.0](third-party/karabiner/README.md) using the signed installer preserved in this repository. Follow the [driver activation instructions](https://github.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice#usage) and approve the extension in macOS.
 2. Connect the Direwolf 4 by USB cable or its 2.4 GHz USB receiver and switch it to **XInput**.
 3. Open Direwolf Gyro and enable gyro-to-mouse. Approve the macOS administrator prompt for the virtual mouse helper.
 4. If the app reports that it cannot read the controller, enable **Direwolf Gyro** in **System Settings → Privacy & Security → Input Monitoring**, then relaunch it.
