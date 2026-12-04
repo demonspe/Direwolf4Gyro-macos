@@ -1,6 +1,7 @@
 #include <atomic>
 #include <array>
 #include <cstring>
+#include <fcntl.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <chrono>
@@ -14,12 +15,29 @@
 #include <pqrs/karabiner/driverkit/virtual_hid_device_service.hpp>
 #include <pqrs/osx/autorelease_pool.hpp>
 
+static int connectSocket(std::string_view path, bool nonblocking = false) {
+    sockaddr_un address{};
+    address.sun_family = AF_UNIX;
+    if (path.size() >= sizeof(address.sun_path)) return -1;
+    std::memcpy(address.sun_path, path.data(), path.size());
+
+    const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0) return -1;
+    if ((nonblocking && fcntl(fd, F_SETFL, O_NONBLOCK) < 0) ||
+        connect(fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
 int main(int argc, char* argv[]) {
     const bool vertical = argc == 2 && std::string_view(argv[1]) == "--vertical";
     const bool stream = argc == 2 && std::string_view(argv[1]) == "--stream";
     const bool socketMode = argc == 3 && std::string_view(argv[1]) == "--socket";
-    if (argc > 1 && !vertical && !stream && !socketMode) {
-        std::cerr << "Usage: direwolf-hid-mouse-test [--vertical | --stream | --socket path]\n";
+    const bool checkService = argc == 2 && std::string_view(argv[1]) == "--check-service";
+    if (argc > 1 && !vertical && !stream && !socketMode && !checkService) {
+        std::cerr << "Usage: direwolf-hid-bridge [--vertical | --stream | --socket path | --check-service]\n";
         return 2;
     }
     if (geteuid() != 0) {
@@ -29,6 +47,13 @@ int main(int argc, char* argv[]) {
 
     using namespace std::chrono_literals;
     namespace driverkit = pqrs::karabiner::driverkit;
+    if (checkService) {
+        const auto path = driverkit::virtual_hid_device_service::constants::get_server_socket_file_path();
+        const int service = connectSocket(path.native(), true);
+        if (service < 0) return 1;
+        close(service);
+        return 0;
+    }
     pqrs::dispatcher::extra::initialize_shared_dispatcher(
         pqrs::osx::autorelease_pool::execute_with_autorelease_pool);
 
@@ -46,17 +71,8 @@ int main(int argc, char* argv[]) {
     if (stream || socketMode) {
         int input = STDIN_FILENO;
         if (ready && socketMode) {
-            sockaddr_un address{};
-            address.sun_family = AF_UNIX;
-            if (std::strlen(argv[2]) >= sizeof(address.sun_path)) {
-                ready = false;
-            } else {
-                std::strcpy(address.sun_path, argv[2]);
-                input = socket(AF_UNIX, SOCK_STREAM, 0);
-                if (input < 0 || connect(input, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0) {
-                    ready = false;
-                }
-            }
+            input = connectSocket(argv[2]);
+            ready = input >= 0;
         }
         if (!ready) {
             std::cerr << "Virtual mouse is not ready. Check the Karabiner driver and daemon.\n";

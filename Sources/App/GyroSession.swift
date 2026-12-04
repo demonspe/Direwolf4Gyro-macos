@@ -2,8 +2,11 @@ import Combine
 import Darwin
 import Foundation
 import IOKit.hid
+import OSLog
 
 final class GyroSession: ObservableObject {
+    private static let logger = Logger(subsystem: "local.direwolf.gyro", category: "VirtualMouse")
+
     @Published private(set) var enabled = false
     @Published private(set) var controllerConnected = false
     @Published private(set) var mouseReady = false
@@ -77,16 +80,28 @@ final class GyroSession: ObservableObject {
         try openListener(path: path)
 
         // The helper owns only the virtual mouse. HID input and preferences stay unprivileged.
-        let socket = "/Library/Application Support/org.pqrs/tmp/rootonly/karabiner_virtual_hid_device_service.sock"
         let quote: (String) -> String = { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }
         let script = """
         daemon_pid=
-        trap 'if [ -n "$daemon_pid" ]; then kill "$daemon_pid" 2>/dev/null || true; fi' EXIT
-        if [ ! -S \(quote(socket)) ]; then
+        cleanup() {
+          if [ -n "$daemon_pid" ]; then
+            kill "$daemon_pid" 2>/dev/null
+            wait "$daemon_pid" 2>/dev/null
+          fi
+        }
+        service_ready() {
+          \(quote(bridge.path)) --check-service
+        }
+        trap cleanup EXIT
+        if ! service_ready; then
           \(quote(daemon)) </dev/null >/dev/null 2>&1 &
           daemon_pid=$!
           i=0
-          while [ ! -S \(quote(socket)) ] && [ "$i" -lt 30 ]; do
+          until service_ready; do
+            if [ "$i" -ge 50 ] || ! kill -0 "$daemon_pid" 2>/dev/null; then
+              printf '%s\\n' 'The Karabiner service did not start.' >&2
+              exit 1
+            fi
             sleep 0.1
             i=$((i+1))
           done
@@ -107,9 +122,13 @@ final class GyroSession: ObservableObject {
                 self.helper = nil
                 self.stopping = false
                 guard self.enabled else { return }
-                let cancelled = message.contains("(-128)")
-                self.stop(status: cancelled ? "Activation canceled" :
-                          "The helper stopped. Check that the Karabiner extension is enabled.")
+                if message.contains("(-128)") {
+                    self.stop(status: "Activation canceled")
+                    return
+                }
+                Self.logger.error("Virtual mouse helper exited (\(process.terminationStatus)): \(message)")
+                let startupError = "The Karabiner service did not start."
+                self.stop(status: message.contains(startupError) ? startupError : "The virtual mouse helper stopped.")
             }
         }
         try child.run()
