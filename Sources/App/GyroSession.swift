@@ -12,10 +12,28 @@ final class GyroSession: ObservableObject {
     @Published private(set) var mouseReady = false
     @Published private(set) var stopping = false
     @Published private(set) var status = ""
-    @Published var sensitivity: Double {
+    @Published var horizontalSensitivity: Double {
         didSet {
-            UserDefaults.standard.set(sensitivity, forKey: "gyroSensitivity")
-            mouse?.sensitivity = sensitivity / 100
+            UserDefaults.standard.set(horizontalSensitivity, forKey: "gyroHorizontalSensitivity")
+            mouse?.horizontalSensitivity = horizontalSensitivity / 100
+        }
+    }
+    @Published var verticalSensitivity: Double {
+        didSet {
+            UserDefaults.standard.set(verticalSensitivity, forKey: "gyroVerticalSensitivity")
+            mouse?.verticalSensitivity = verticalSensitivity / 100
+        }
+    }
+    @Published var lookMultiplier: Double {
+        didSet {
+            UserDefaults.standard.set(lookMultiplier, forKey: "gyroLookMultiplier")
+            mouse?.lookMultiplier = lookMultiplier / 100
+        }
+    }
+    @Published var filterStrength: Double {
+        didSet {
+            UserDefaults.standard.set(filterStrength, forKey: "gyroFilterStrength")
+            mouse?.filterStrength = filterStrength / 100
         }
     }
 
@@ -30,8 +48,12 @@ final class GyroSession: ObservableObject {
     private var outputFailed = false
 
     init() {
-        let saved = UserDefaults.standard.object(forKey: "gyroSensitivity") as? Double ?? 100
-        sensitivity = saved.isFinite ? min(max(saved, 25), 300) : 100
+        let previousSensitivity = Self.savedSensitivity("gyroSensitivity", fallback: 100)
+        horizontalSensitivity = Self.savedSensitivity("gyroHorizontalSensitivity", fallback: previousSensitivity)
+        verticalSensitivity = Self.savedSensitivity("gyroVerticalSensitivity", fallback: previousSensitivity)
+        lookMultiplier = Self.savedSensitivity("gyroLookMultiplier", fallback: 100)
+        let savedFilter = UserDefaults.standard.object(forKey: "gyroFilterStrength") as? Double ?? 100
+        filterStrength = savedFilter.isFinite ? min(max(savedFilter, 0), 100) : 100
         refreshControllerConnection()
         let monitor = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.refreshControllerConnection()
@@ -41,6 +63,11 @@ final class GyroSession: ObservableObject {
     }
 
     deinit { connectionMonitor?.invalidate() }
+
+    private static func savedSensitivity(_ key: String, fallback: Double) -> Double {
+        let saved = UserDefaults.standard.object(forKey: key) as? Double ?? fallback
+        return saved.isFinite ? min(max(saved, 25), 300) : fallback
+    }
 
     private func refreshControllerConnection() {
         guard let connected = DirewolfController.isConnectedOverUSB() else { return }
@@ -202,9 +229,7 @@ final class GyroSession: ObservableObject {
             let session = Unmanaged<GyroSession>.fromOpaque(context).takeUnretainedValue()
             let bytes = Array(UnsafeBufferPointer(start: report, count: length))
             guard let report = DirewolfReport(bytes) else { return }
-            session.mouse?.update(yaw: report.yaw, pitch: report.pitch,
-                                  active: report.m2Pressed, fire: report.m1Pressed,
-                                  now: ProcessInfo.processInfo.systemUptime)
+            session.mouse?.update(report, now: ProcessInfo.processInfo.systemUptime)
         }, Unmanaged.passUnretained(self).toOpaque())
         let loop = CFRunLoopGetMain()!
         IOHIDManagerScheduleWithRunLoop(input, loop, CFRunLoopMode.commonModes.rawValue)
@@ -221,7 +246,10 @@ final class GyroSession: ObservableObject {
             if sent != bytes.count { self.outputFailed = true }
             return sent == bytes.count
         }
-        mouse?.sensitivity = sensitivity / 100
+        mouse?.horizontalSensitivity = horizontalSensitivity / 100
+        mouse?.verticalSensitivity = verticalSensitivity / 100
+        mouse?.lookMultiplier = lookMultiplier / 100
+        mouse?.filterStrength = filterStrength / 100
     }
 
     func stop(status: String = "") {

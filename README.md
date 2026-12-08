@@ -2,9 +2,11 @@
 
 Direwolf 4 Gyro Mouse turns the Flydigi Direwolf 4 gyroscope into mouse input on macOS. It reads the controller over USB in XInput mode and sends relative mouse reports through Karabiner's virtual HID mouse. Standard gamepad input remains available to the game.
 
-- Hold **M2** to aim with the gyro.
+- Hold **LT** (left trigger) to aim with the gyro.
+- Hold **M2** to look around with the gyro. **Look Multiplier** scales both axes for M2 and defaults to **100%**, the same sensitivity as LT. Holding both uses LT sensitivity.
 - Hold **M1** for the left mouse button.
-- Adjust sensitivity in the app. **100%** restores the tested baseline, with horizontal sensitivity twice the vertical sensitivity.
+- Adjust horizontal and vertical sensitivity independently. At **100%** on both sliders, horizontal sensitivity is twice the vertical sensitivity.
+- Adjust **Spike Filter** from **0%** to turn off spike correction to **100%** for full correction.
 - Use the menu bar icon to see whether the controller is disconnected, connected, or ready for gyro aiming.
 
 ## Build from source

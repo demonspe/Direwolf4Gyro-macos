@@ -53,21 +53,3 @@ struct AxisSpikeGuard {
         return previous
     }
 }
-
-struct HorizontalReversalLimit {
-    private var direction = 0
-    private var until: TimeInterval = 0
-
-    mutating func apply(to delta: Int, yaw: Int, now: TimeInterval) -> Int {
-        // Ignore tiny sign changes only when detecting a reversal.
-        // These samples still contribute to the movement itself.
-        if abs(yaw) >= 4 {
-            let nextDirection = yaw.signum()
-            if direction != 0 && nextDirection != direction {
-                until = now + 0.018
-            }
-            direction = nextDirection
-        }
-        return now < until ? min(max(delta, -4), 4) : delta
-    }
-}

@@ -87,9 +87,7 @@ final class Probe {
         previous[key] = bytes
         guard id == 0, let report = DirewolfReport(bytes) else { return }
         if let mouse {
-            mouse.update(yaw: report.yaw, pitch: report.pitch, active: report.m2Pressed,
-                         fire: report.m1Pressed,
-                         now: ProcessInfo.processInfo.systemUptime)
+            mouse.update(report, now: ProcessInfo.processInfo.systemUptime)
             return
         }
         for (axis, value) in [("yaw", report.yaw), ("pitch", report.pitch)] {
@@ -150,7 +148,7 @@ signal(SIGINT, SIG_IGN)
 interruptSource.setEventHandler { interrupted = true }
 interruptSource.resume()
 if mouseMode {
-    print("Hold M2 for gyro aim. M1 holds the left mouse button. Ctrl+C quits.")
+    print("Hold LT for gyro aim or M2 to look around. M1 holds the left mouse button. Ctrl+C quits.")
 }
 let started = Date()
 let deadline = started.addingTimeInterval(duration)
